@@ -67,3 +67,13 @@ The following are future design/implementation tasks, not prerequisites for the 
 - Confirm the actual negotiated MTU on the target Pi/ESP32 setup; 247 remains the design target.
 - One logical frame, with fragmentation when required by the negotiated MTU.
 - Finalize exact field list, offsets, integer widths, scales, status-bit layout, byte order and fragmentation header.
+
+
+## Pi application-fragmentation implementation (reconstructed v0.1.4 candidate)
+
+This branch independently implements the fragmentation rules above:
+- Header: ASCII `VD`, framing version 1, one-byte message ID, zero-based fragment index and fragment count.
+- Maximum notification value: 20 bytes; header size: 6 bytes; fragment payload: up to 14 bytes.
+- Pi queues generated fragments and emits one fragment per GLib timer tick (10 ms).
+- StopNotify clears pending fragments. The implementation has no acknowledgement or retransmission.
+- The helper and tests are included in this branch; hardware validation is pending.
