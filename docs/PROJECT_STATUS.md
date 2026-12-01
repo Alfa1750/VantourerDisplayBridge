@@ -488,3 +488,13 @@ The user supplied the complete Node-RED export of the working flow `BLE echte da
 - The user reported the updated flow working, including telemetry reaching the ESP32. This is user-reported live validation; no independent Pi test was performed during this GitHub documentation update.
 
 The snapshot includes broker/TLS configuration fields as exported by Node-RED. Treat the export as a development/test snapshot and review credentials or environment-specific settings before sharing it outside the project.
+
+
+## Python bridge v0.1e — BLE RX to Node-RED TCP (Dec 1, 2026)
+
+- Direct GitHub change on `main`; Python bridge version marker raised from `v0.1d` to `v0.1e` to preserve the earlier snapshot.
+- `pi-snapshot/src/gatt_server.py` now queues received BLE RX writes and forwards them over a separate reconnecting TCP worker to `127.0.0.1:5005`, adding newline framing.
+- This uses the existing BLE GATT RX characteristic and the existing Node-RED TCP-server test endpoint. No new protocol or transport was created.
+- Live test, deployment, Pi service changes, build/flash and hardware operation have **not** been performed. The user controls these.
+- Initial validation target: the existing ESP32 greeting `Hallo vanaf ESP32` should appear in the Node-RED Debug node `TCP inkomend` after the TCP connection is established.
+- Scope is strictly BLE RX -> Python -> TCP -> Node-RED. No MQTT writes or inverter control.
