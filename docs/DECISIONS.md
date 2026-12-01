@@ -66,3 +66,8 @@ Create a new, separate GitHub repository for a JK-BMS battery-monitor-only packa
 - Do not install or change anything on the camper/reference Pi during development without explicit approval. Builds, installs, service changes and live tests require the user's explicit approval.
 
 **Planned work:** inspect the upstream source and license; map the JK-BMS communication/data paths; design the monitor-only D-Bus interface; implement a minimal independent package; review statically for control-related properties; test data reporting and connection-loss behavior on a separate test system; verify that charger/MPPT BMS-control flags do not become enabled due to the monitor service; then document results and installation procedure.
+
+
+## D-014 — Initial ESP32-to-Node-RED command path via BLE RX and TCP
+**Status:** Implemented in Python bridge v0.1e; test pending
+Use the existing ESP32 BLE RX write characteristic and the existing Python GATT server. Queue BLE RX payloads and forward them from a separate TCP worker to the existing Node-RED TCP server on localhost port 5005, newline framed. Do not create another BLE service, UUID, protocol, or transport. This first milestone is receive-only forwarding; MQTT control and inverter switching are explicitly out of scope until the path is tested.
