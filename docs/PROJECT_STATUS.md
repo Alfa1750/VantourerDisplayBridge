@@ -366,3 +366,14 @@ Inspection of upstream SetupHelper v9.7 `PackageManager.py` confirms:
 - The inspected code does not add GitHub authentication to either request.
 
 The project repository is public. The GUI v1 PackageManager workflow can read the version and download the selected branch archive. The branch may intentionally contain an untested development version so the user can install and test it; acceptance and tagging happen only after successful testing.
+
+
+## Reconstructed v0.1.4 branch (2026-12-01)
+
+- This development branch, `reconstructed-v0.1.4-from-v0.1.3`, was created directly from the v0.1.3 commit `88db9ffe22bb48b27c29fd2be772011d81b308a6` and independently applies the BLE notification-fragmentation feature.
+- It is separate from the branch containing the historic v0.1.4 commit and is intended for independent installation/testing.
+- Pi TX notifications use the `VD` framing header (version 1, message ID, zero-based fragment index, fragment count) and up to 14 payload bytes per notification; fragments are queued and emitted via GLib timer at 10 ms.
+- `StopNotify` clears the queued fragments. The framing helper rejects empty and oversized messages.
+- The TCP client source was retained from the v0.1.3 baseline without modification.
+- Static/source changes and helper tests were committed, but no tests were executed in this session. No Pi installation, service, hardware, or BLE end-to-end test was run.
+- The reconstructed branch is a development candidate, not an accepted release.
