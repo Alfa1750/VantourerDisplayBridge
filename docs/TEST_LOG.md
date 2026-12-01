@@ -1,5 +1,12 @@
 # Test log and evidence register
 
+## v0.1.5 — ESP32 → Node-RED reverse-path test (pending live validation)
+
+- Source review of branch `setuphelper-package`, baseline v0.1.4: BLE RX write is routed to `NodeRedTcpClient.send()`; the client queues the record and forwards it over its persistent TCP connection to Node-RED on port 5005.
+- Expected live result: ESP32 test payload `Hallo vanaf ESP32` appears in Node-RED Debug node `TCP inkomend`.
+- Status: implementation present in reviewed v0.1.4 baseline; user-controlled live test pending. This v0.1.5 step records and prepares that test, without changing live systems.
+- Scope excludes any inverter or MPPT control/writes.
+
 This file distinguishes reported test outcomes from tests still needing reproducible evidence.
 
 ## Reported successful tests
