@@ -473,3 +473,18 @@ svc -t /service/gui
 ```
 
 The user confirmed on the test Pi that this command restored GUI v1. This is a verified correction on that Pi, not a universal claim about every Venus OS release. Keep `overlay-fs`; do not uninstall it as part of this cleanup.
+
+
+## Node-RED live-data flow snapshot — Dec 1, 2026 (reported working)
+
+The user supplied the complete Node-RED export of the working flow `BLE echte data test`. The export is preserved verbatim at `node-red/flows/BLE-echte-data-test-2026-12-01.json` on `main`. This is a snapshot of the flow as supplied, not a reconstruction.
+
+### Confirmed by the supplied flow export and user test report
+- MQTT In node `alle accus` subscribes to `N/b827eb14d4ec/system/0/Batteries`, QoS 2, using the broker `192.168.1.113:8883` with TLS config `Victron TLS`.
+- The payload is normalized by `Normaliseer SmartShunts + startaccu` for SmartShunt instances 293 and 294 plus starter-battery voltage; USB JK BMS instance 2 is intentionally excluded.
+- TCP server `BLE TCP Server` listens on port 5005; the flow uses a remembered active TCP-client topic and newline-delimited payloads.
+- The `start server once` Inject node is configured to run once on deployment/start and sends `action=open` to the TCP server.
+- Its second branch runs through a 5-second Delay, then a Function node that sets topic `R/b827eb14d4ec/keepalive`, clears payload, and deletes `msg.action`, before MQTT Out. This prevents the TCP-server `open` action from being passed to MQTT Out (which previously produced `Invalid action specified`).
+- The user reported the updated flow working, including telemetry reaching the ESP32. This is user-reported live validation; no independent Pi test was performed during this GitHub documentation update.
+
+The snapshot includes broker/TLS configuration fields as exported by Node-RED. Treat the export as a development/test snapshot and review credentials or environment-specific settings before sharing it outside the project.
