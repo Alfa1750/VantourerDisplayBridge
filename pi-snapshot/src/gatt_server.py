@@ -5,6 +5,9 @@ import dbus.service
 import dbus.mainloop.glib
 from gi.repository import GLib
 import signal
+import socket
+import threading
+import queue
 
 BLUEZ = 'org.bluez'
 OM = 'org.freedesktop.DBus.ObjectManager'
@@ -20,6 +23,52 @@ TX_UUID = '8f7a0002-6d5b-4c3a-9e2f-1a0b2c3d4e5f'
 RX_UUID = '8f7a0003-6d5b-4c3a-9e2f-1a0b2c3d4e5f'
 
 mainloop = None
+
+TCP_HOST = '127.0.0.1'
+TCP_PORT = 5005
+tcp_queue = queue.Queue()
+tcp_thread = None
+tcp_stop = threading.Event()
+
+
+def tcp_forward_worker():
+    sock = None
+    while not tcp_stop.is_set():
+        if sock is None:
+            try:
+                sock = socket.create_connection((TCP_HOST, TCP_PORT), timeout=3)
+                sock.settimeout(None)
+                print(f'TCP verbonden met Node-RED: {TCP_HOST}:{TCP_PORT}', flush=True)
+            except OSError as e:
+                print(f'TCP verbinding mislukt: {e}; opnieuw proberen', flush=True)
+                tcp_stop.wait(3)
+                continue
+        try:
+            data = tcp_queue.get(timeout=1)
+        except queue.Empty:
+            continue
+        try:
+            sock.sendall(data + b'\n')
+            print('BLE RX doorgestuurd naar Node-RED:', repr(data), flush=True)
+        except OSError as e:
+            print(f'TCP verzenden mislukt: {e}', flush=True)
+            try:
+                sock.close()
+            except Exception:
+                pass
+            sock = None
+            tcp_queue.put(data)
+    if sock is not None:
+        try:
+            sock.close()
+        except Exception:
+            pass
+
+
+def start_tcp_forwarder():
+    global tcp_thread
+    tcp_thread = threading.Thread(target=tcp_forward_worker, daemon=True)
+    tcp_thread.start()
 
 
 class Characteristic(dbus.service.Object):
@@ -61,6 +110,7 @@ class Characteristic(dbus.service.Object):
     def WriteValue(self, value, options):
         data = bytes(value)
         print('ESP32 -> Pi:', data.hex(), repr(data), flush=True)
+        tcp_queue.put(data)
 
     @dbus.service.method(CHAR_IFACE)
     def StartNotify(self):
@@ -198,6 +248,7 @@ def main():
         bus.get_object(BLUEZ, adapter), ADV_MANAGER)
 
     mainloop = GLib.MainLoop()
+    start_tcp_forwarder()
 
     def advertising_registered():
         print('BLE-advertising actief: VantourerBridge', flush=True)
@@ -219,7 +270,7 @@ def main():
         error_handler=registration_error)
 
     signal.signal(signal.SIGINT, lambda s, f: mainloop.quit())
-    signal.signal(signal.SIGTERM, lambda s, f: mainloop.quit())
+    signal.signal(signal.SIGTERM, lambda s, f: (tcp_stop.set(), mainloop.quit()))
 
     print('Vantourer Display Bridge start...', flush=True)
     mainloop.run()
