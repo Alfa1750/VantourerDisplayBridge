@@ -85,3 +85,10 @@ This changelog tracks Raspberry Pi VantourerDisplayBridge software, not ESP32 fi
 - Create a Git tag only after the user confirms successful testing and acceptance.
 - The in-development branch may expose the current version through GUI v1 PackageManager for testing.
 - ESP32 firmware and Node-RED flows have independent version histories.
+
+
+## Troubleshooting note — Venus OS bridge logs (2026-12-01)
+- On the observed Venus OS BusyBox shell, `journalctl` and `log` are unavailable.
+- VantourerDisplayBridge logs are under `/data/log/VantourerDisplayBridge`; the active log is `current`.
+- Use `ls -l /data/log/VantourerDisplayBridge` to list log files and `tail -n 100 /data/log/VantourerDisplayBridge/current` to inspect the recent log.
+- Start troubleshooting directly at this path rather than rediscovering it.
