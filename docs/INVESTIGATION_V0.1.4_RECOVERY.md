@@ -141,3 +141,33 @@ Continue read-only reconstruction of the commit sequence surrounding fragmentati
 ## Handoff prompt
 
 Read this document first, then verify the exact refs and current source state on GitHub. Continue from **Next investigation step** without repeating completed investigation unless verification is needed. The objective remains to restore a historically working v0.1.4, not redesign it.
+
+
+## Follow-up research — fragmentation commit sequence reviewed (2026-12-01)
+
+The sequence around the Pi-side fragmentation implementation was retrieved from GitHub commit history and reviewed:
+
+1. `031d34664e5f395cb0be2be0e4817b9ccadac321` — initial direct fragmentation implementation in `src/gatt_server.py`. It defined the 20-byte notification cap, 6-byte header, 14-byte payload, 10ms timer, queue and counter. Initially it built frames inline; the first message ID was incremented before use.
+2. `e86ea744bf67d71478c1eaa724caf023de2f8779` — extracted `fragment_message()` into a helper.
+3. `295c9ba1db500d92855c7e3d23881853cb446e82` — framing helper tests added.
+4. `de0fd7092ddcf1cec7e308d41a9c889f730c3353` — GATT server refactored to use helper. This changed the first message-ID value convention: the helper receives the current ID (initially 0), then the counter advances. IDs are arbitrary byte sequence labels, and this source comparison alone does not demonstrate a receiver incompatibility.
+5. `c321f0be910977e1ba304b2a7a1b35fcf545d1bc` — captures the message ID before fragment generation and uses that captured value for logging. The prior log printed the incremented counter instead of the ID actually used in frames; this is a logging correction, not an identified transport defect.
+6. `06fbf8ff9f7359fe7176c654bdf25df77a95eb16` — fixes the unit-test import path to `src.ble_framing`.
+7. `c97958e76d02260fdacdc101dfd0213d1c3ab9e2` — documentation wording clarifies fragment payload size.
+8. `4276450ee2fd77f39402f1efea2f2281f133bf99` and `b06da70ac06b8b1794fd4d3a9467eccac41c9a99` — protocol/transport documentation.
+
+### Static review of tests and validation boundary
+
+- The unit tests cover helper-level single/multi-fragment construction, frame size, maximum size, and rejection of empty/oversized payloads. They do not exercise the GLib timer, queue lifecycle, D-Bus `PropertiesChanged` emission, real BlueZ notification delivery, or ESP32 assembly.
+- The source-review of the final `src/gatt_server.py`, helper, and test module did not identify a proven defect in framing generation or queue/timer flow.
+- The ESP32 receiver source in `VictronDisplay7` ref `v0.3.9-battery-display` checks the same magic/version, sequential index, message ID, count, 14-byte payload ceiling, and assembled-message capacity. It rejects a fragment with no payload, which the Pi helper does not generate.
+- ESP32 buffer capacity (512 bytes) remains lower than Pi framing's theoretical maximum (3570 bytes); current documented compact telemetry should be comfortably below that, but an actual production payload size was not captured during this review.
+- Hardware validation of fragmentation remains explicitly pending in project protocol documentation.
+
+### Related commits in the v0.1.3 → v0.1.4 window
+
+The full 25-commit comparison contains many commits unrelated to the fragment transport itself, including TCP test-flow newline correction and Node-RED battery-normalization/flow documentation and synthetic tests. The BLE fragmentation-specific source changes are concentrated in the sequence above. The broader v0.1.4 branch also includes the v0.3.9 Node-RED battery-display artifacts and their documentation; these should not be mistaken for changes to the BLE fragmenter.
+
+### Conclusion at this checkpoint
+
+No concrete defect has been established from static source comparison. The first helper refactor and the message-ID logging correction are understood, and no receiver mismatch is demonstrated. The principal evidence gap remains the absence of an end-to-end hardware test specifically for the application-fragmentation implementation and the absence of captured failure logs for the issue being investigated.
