@@ -54,3 +54,7 @@ This changelog tracks Raspberry Pi VantourerDisplayBridge software, not ESP32 fi
 ## Recovery investigation dossier — v0.1.4 (2026-12-01)
 - Added `docs/INVESTIGATION_V0.1.4_RECOVERY.md` to preserve the investigation's verified refs, source-reviewed protocol details, test limitations, current conclusions, and exact next steps across chat sessions.
 - Documentation only; no source code, Raspberry Pi, builds, installations, services, or hardware tests were changed or run.
+
+## v0.1.4 recovery research update (2026-12-01)
+- Recorded the chronological BLE-fragmentation commit sequence and static comparison of the helper refactor, message-ID logging correction, unit-test coverage, and ESP32 receiver checks in the recovery dossier.
+- No defect has been established; end-to-end hardware validation of fragmentation remains pending. Research documentation only; no code or device actions performed.
