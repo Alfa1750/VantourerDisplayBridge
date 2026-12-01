@@ -50,3 +50,7 @@ This changelog tracks Raspberry Pi VantourerDisplayBridge software, not ESP32 fi
 - Create a Git tag only after the user confirms successful testing and acceptance.
 - The in-development branch may expose the current version through GUI v1 PackageManager for testing.
 - ESP32 firmware and Node-RED flows have independent version histories.
+
+## Recovery investigation dossier — v0.1.4 (2026-12-01)
+- Added `docs/INVESTIGATION_V0.1.4_RECOVERY.md` to preserve the investigation's verified refs, source-reviewed protocol details, test limitations, current conclusions, and exact next steps across chat sessions.
+- Documentation only; no source code, Raspberry Pi, builds, installations, services, or hardware tests were changed or run.
