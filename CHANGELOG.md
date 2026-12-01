@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.4 — reconstructed BLE notification fragmentation
+- Rebuild the Pi-to-ESP32 BLE application-fragmentation step from the v0.1.3 source baseline on a separate development branch.
+- Add the six-byte `VD` framing header and payload chunks of up to 14 bytes, keeping each notification within 20 bytes.
+- Queue fragments and emit them through GLib at 10 ms intervals while notifications are enabled.
+- Clear queued fragments when notifications are stopped; reject empty or oversized messages through the helper.
+- Add helper-level unit tests. Hardware/end-to-end fragmentation validation is still pending.
+
+# Changelog
+
 ## v0.1.3 — TCP framing correction
 - Append the required newline to every Node-RED-to-Pi TCP record in the manual test flow, including periodic JSON, manual test text, and echo responses.
 - Keep the TCP connection persistent instead of allowing unterminated records to accumulate until the 8192-byte limit forces a reconnect.
