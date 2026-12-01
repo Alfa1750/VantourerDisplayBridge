@@ -1,5 +1,13 @@
 # Project status and reconstruction
 
+## Current step — VantourerDisplayBridge v0.1.5
+
+- Correct baseline: branch `setuphelper-package`, package v0.1.4. v0.1.5 is the active test step.
+- Source inspection shows the ESP32 BLE RX write path is already routed through the persistent TCP client to Node-RED port 5005 in the v0.1.4 source. No source feature rewrite is warranted based on this inspection alone.
+- Live test expected: `Hallo vanaf ESP32` appears in Node-RED Debug `TCP inkomend`. Live validation remains pending.
+- No live deployment, Pi/runtime change, Node-RED flow modification, service action, build, or flash was performed.
+- Inverter/MPPT control remains explicitly out of scope.
+
 **Status:** Initial reconstruction from the conversation and command output. Not a verified system backup.
 
 ## Target outcome
