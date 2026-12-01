@@ -1,5 +1,10 @@
 # Decisions and constraints
 
+## D-028 — v0.1.5 test uses existing BLE RX-to-TCP path
+**Status:** Source-reviewed; live test pending
+
+Use the existing ESP32 BLE RX characteristic and persistent Node-RED TCP client from the v0.1.4 `setuphelper-package` baseline for the reverse-path test. No alternate transport or protocol is introduced. Test the ESP32's `Hallo vanaf ESP32` payload in the Node-RED Debug node `TCP inkomend`. No inverter/MPPT control is part of this test.
+
 This log records project decisions. Items marked **reported** still need confirmation against the live files/system.
 
 ## D-001 — Pi is BLE Peripheral, ESP32 is BLE Central
