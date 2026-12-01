@@ -8,6 +8,13 @@
 
 # Changelog
 
+## v0.1.5 — ESP32-to-Node-RED reverse path test step (in progress)
+- Development starts from the existing v0.1.4 implementation on branch `setuphelper-package`; v0.1.4 is preserved in Git history.
+- Source review confirms the BLE RX characteristic passes ESP32 writes to the existing persistent Node-RED TCP client, which sends newline-delimited UTF-8 records to the TCP server on port 5005. The TCP client uses a worker thread and outgoing queue, so the D-Bus BLE callback does not perform socket I/O.
+- The current ESP32 test payload `Hallo vanaf ESP32` is the intended test message. Node-RED should display it in the Debug node `TCP inkomend` when the live path is connected.
+- This is source-reviewed, not live-tested. No Pi deployment, Node-RED runtime, service, build, flash, or device configuration was changed.
+- No inverter/MPPT command writes or control actions are in scope for this step.
+
 ## Live validation note — ESP32 v0.3.9 + Pi v0.1.4 + Node-RED battery test (2026-11-24)
 - User confirmed the live battery telemetry test works on the camper setup with ESP32 firmware v0.3.9 and Raspberry Pi bridge package v0.1.4.
 - Pi log showed 272–274-byte battery JSON records sent as 20 BLE fragments; the ESP32 received and displayed the battery data.
