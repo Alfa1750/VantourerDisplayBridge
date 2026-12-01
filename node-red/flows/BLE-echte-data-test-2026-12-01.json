@@ -1,0 +1,329 @@
+[
+    {
+        "id": "testflow036",
+        "type": "tab",
+        "label": "BLE echte data test",
+        "disabled": false,
+        "info": "Testflow voor VictronDisplay BLE communicatie"
+    },
+    {
+        "id": "2cdfb6b96c776f86",
+        "type": "inject",
+        "z": "testflow036",
+        "name": "start server once",
+        "props": [
+            {
+                "p": "action",
+                "v": "open",
+                "vt": "str"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "x": 610,
+        "y": 260,
+        "wires": [
+            [
+                "fd82a2690b7a08d6",
+                "ab8c932a77d06db2"
+            ]
+        ]
+    },
+    {
+        "id": "a45dbcafa410d730",
+        "type": "inject",
+        "z": "testflow036",
+        "name": "",
+        "props": [
+            {
+                "p": "action",
+                "v": "write",
+                "vt": "str"
+            },
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "Hallo vanaf Node Red",
+        "payloadType": "str",
+        "x": 200,
+        "y": 360,
+        "wires": [
+            [
+                "b294ba7c7f327669"
+            ]
+        ]
+    },
+    {
+        "id": "96a7341a8620d2bd",
+        "type": "function",
+        "z": "testflow036",
+        "name": "TCP-clientadres onthouden",
+        "func": "if (msg.payload === \"connected\") {\n    flow.set(\"tcpClientTopic\", msg.topic);\n    node.warn(\"TCP-client opgeslagen: \" + msg.topic);\n    return null;\n}\n\nmsg.action = \"write\";\nif (typeof msg.payload !== \"string\") {\n    msg.payload = JSON.stringify(msg.payload);\n}\nif (!msg.payload.endsWith(\"\\n\")) {\n    msg.payload += \"\\n\";\n}\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 840,
+        "y": 560,
+        "wires": [
+            [
+                "fd82a2690b7a08d6"
+            ]
+        ]
+    },
+    {
+        "id": "b294ba7c7f327669",
+        "type": "function",
+        "z": "testflow036",
+        "name": "gebruik actieve TCP-client",
+        "func": "const topic = flow.get(\"tcpClientTopic\");\n\nif (!topic) {\n    node.warn(\"Geen actieve TCP-client gevonden\");\n    return null;\n}\n\nif (typeof msg.payload !== \"string\") {\n    msg.payload = JSON.stringify(msg.payload);\n}\nif (!msg.payload.endsWith(\"\\n\")) {\n    msg.payload += \"\\n\";\n}\n\nmsg.topic = topic;\nmsg.action = \"write\";\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 360,
+        "wires": [
+            [
+                "fd82a2690b7a08d6"
+            ]
+        ]
+    },
+    {
+        "id": "63e9d296469f520e",
+        "type": "mqtt in",
+        "z": "testflow036",
+        "name": "alle accus",
+        "topic": "N/b827eb14d4ec/system/0/Batteries",
+        "qos": "2",
+        "datatype": "auto-detect",
+        "broker": "19f4f970347f5155",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 80,
+        "y": 140,
+        "wires": [
+            [
+                "vdb039battery002",
+                "3ef6117298b3a28d"
+            ]
+        ]
+    },
+    {
+        "id": "vdb039battery002",
+        "type": "function",
+        "z": "testflow036",
+        "name": "Normaliseer SmartShunts + startaccu",
+        "func": "/**\n * Node-RED Function: normalize Venus OS system/0/Batteries for ESP32 v0.3.9.\n *\n * Input: msg.payload.value from N/<portal>/system/0/Batteries.\n * Output: compact battery JSON expected by VictronDisplay7 v0.3.9.\n * Connect to the existing TCP-client routing Function; it appends the newline.\n *\n * Selected sources: SmartShunt instances 293 and 294, plus the starter battery.\n * The temporary USB-connected JK BMS (instance 2) is intentionally excluded.\n * Missing measurements are null; zero remains a valid measurement.\n */\nconst inventory = msg.payload && msg.payload.value;\nif (!Array.isArray(inventory)) {\n    node.warn(\"Accu-overzicht: msg.payload.value is geen array\");\n    return null;\n}\n\nfunction isRecord(value) {\n    return value !== null && typeof value === \"object\" && !Array.isArray(value);\n}\n\nfunction firstDefined(object, keys) {\n    if (!isRecord(object)) return undefined;\n    for (const key of keys) {\n        if (Object.prototype.hasOwnProperty.call(object, key) &&\n            object[key] !== null && object[key] !== undefined && object[key] !== \"\") {\n            return object[key];\n        }\n    }\n    return undefined;\n}\n\nfunction identity(item) {\n    return {\n        instance: firstDefined(item, [\"instance\", \"Instance\", \"device_instance\"]),\n        id: String(firstDefined(item, [\"id\", \"service\", \"service_id\", \"identifier\"]) || \"\"),\n        name: String(firstDefined(item, [\"name\", \"Name\", \"product_name\"]) || \"\")\n    };\n}\n\nfunction findShunt(instance) {\n    return inventory.find(item => {\n        const id = identity(item);\n        return Number(id.instance) === instance ||\n            id.id.endsWith(\":\" + instance) ||\n            id.id.endsWith(\"battery.\" + instance);\n    });\n}\n\nfunction findStarter() {\n    const named = inventory.find(item =>\n        /startaccu|starter(?: battery| accu)?/i.test(identity(item).name));\n    if (named) return named;\n\n    // Service instance suffix :1 is a fallback only; USB adapter names are not stable.\n    const fallback = inventory.filter(item =>\n        /com\\.victronenergy\\.battery\\.[^:]+:1$/.test(identity(item).id));\n    return fallback.length === 1 ? fallback[0] : undefined;\n}\n\nfunction normalizedKey(key) {\n    return String(key).toLowerCase().replace(/[^a-z0-9]/g, \"\");\n}\n\nfunction unwrapNumber(raw) {\n    if (isRecord(raw)) raw = firstDefined(raw, [\"value\", \"Value\"]);\n    if (typeof raw !== \"number\" && typeof raw !== \"string\") return null;\n    if (typeof raw === \"string\" && raw.trim() === \"\") return null;\n    const value = Number(raw);\n    return Number.isFinite(value) ? value : null;\n}\n\nfunction metric(item, aliases) {\n    const wanted = new Set(aliases.map(normalizedKey));\n    const containers = [item];\n    for (const key of [\"values\", \"measurements\", \"data\", \"value\"]) {\n        const nested = firstDefined(item, [key]);\n        if (isRecord(nested)) containers.push(nested);\n    }\n\n    for (const container of containers) {\n        if (!isRecord(container)) continue;\n        for (const key of Object.keys(container)) {\n            if (wanted.has(normalizedKey(key))) {\n                const value = unwrapNumber(container[key]);\n                if (value !== null) return value;\n            }\n        }\n    }\n    return null;\n}\n\nfunction shuntMeasurements(item) {\n    return {\n        v: metric(item, [\"voltage\", \"dc_voltage\", \"Dc/0/Voltage\", \"v\"]),\n        i: metric(item, [\"current\", \"dc_current\", \"Dc/0/Current\", \"i\"]),\n        p: metric(item, [\"power\", \"dc_power\", \"Dc/0/Power\", \"p\"]),\n        soc: metric(item, [\"soc\", \"state_of_charge\", \"StateOfCharge\"])\n    };\n}\n\nconst shunt1 = findShunt(293);\nconst shunt2 = findShunt(294);\nconst starter = findStarter();\nconst s1 = shuntMeasurements(shunt1);\nconst s2 = shuntMeasurements(shunt2);\nconst st = { v: metric(starter, [\"voltage\", \"dc_voltage\", \"Dc/0/Voltage\", \"v\"]) };\n\nconst hasMeasurements = [s1.v, s1.i, s1.p, s1.soc, s2.v, s2.i, s2.p, s2.soc, st.v]\n    .some(value => value !== null);\nif (!hasMeasurements) {\n    node.warn(\"Accu-overzicht: geen bruikbare SmartShunt/startaccu-meetwaarden gevonden\");\n    return null;\n}\n\nif (!shunt1 || !shunt2 || !starter) {\n    node.warn(\"Accu-overzicht gedeeltelijk: shunt1=\" + !!shunt1 +\n        \", shunt2=\" + !!shunt2 + \", startaccu=\" + !!starter);\n}\n\nmsg.payload = JSON.stringify({\n    source: \"VantourerDisplay\",\n    type: \"battery\",\n    schema: 1,\n    s1: s1,\n    s2: s2,\n    st: st\n});\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 370,
+        "y": 140,
+        "wires": [
+            [
+                "vdb039battery003",
+                "b294ba7c7f327669"
+            ]
+        ]
+    },
+    {
+        "id": "vdb039battery003",
+        "type": "debug",
+        "z": "testflow036",
+        "name": "v0.3.9 batterij JSON",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 720,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "3ef6117298b3a28d",
+        "type": "debug",
+        "z": "testflow036",
+        "name": "data direct uit mqtt",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 330,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "fd82a2690b7a08d6",
+        "type": "tcp-server",
+        "z": "testflow036",
+        "action": "action",
+        "actionType": "msg",
+        "port": "5005",
+        "portType": "str",
+        "datamode": "stream",
+        "datatype": "utf8",
+        "newline": "\\n",
+        "write": "payload",
+        "writeType": "msg",
+        "keepAliveTimeout": 6000,
+        "socketTimeout": 60000,
+        "topic": "",
+        "name": "BLE TCP Server",
+        "debug": "warning",
+        "x": 840,
+        "y": 360,
+        "wires": [
+            [
+                "96a7341a8620d2bd"
+            ]
+        ]
+    },
+    {
+        "id": "39fa6e3ed0cfece7",
+        "type": "mqtt out",
+        "z": "testflow036",
+        "name": "",
+        "topic": "R/b827eb14d4ec/keepalive",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "19f4f970347f5155",
+        "x": 1280,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "ab8c932a77d06db2",
+        "type": "delay",
+        "z": "testflow036",
+        "name": "",
+        "pauseType": "delay",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 840,
+        "y": 260,
+        "wires": [
+            [
+                "f48b706558292383"
+            ]
+        ]
+    },
+    {
+        "id": "f48b706558292383",
+        "type": "function",
+        "z": "testflow036",
+        "name": "function 1",
+        "func": "msg.topic = \"R/b827eb14d4ec/keepalive\";\nmsg.payload = \"\";\ndelete msg.action;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1040,
+        "y": 260,
+        "wires": [
+            [
+                "39fa6e3ed0cfece7"
+            ]
+        ]
+    },
+    {
+        "id": "19f4f970347f5155",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "192.168.1.113",
+        "port": "8883",
+        "tls": "95b2762ece2aef33",
+        "clientid": "vantourertestpi01",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "95b2762ece2aef33",
+        "type": "tls-config",
+        "name": "Victron TLS",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "",
+        "keyname": "",
+        "caname": "",
+        "servername": "",
+        "verifyservercert": false,
+        "alpnprotocol": ""
+    },
+    {
+        "id": "892c64038e0f5afc",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-contrib-tcp-client2": "1.2.0"
+        }
+    }
+]
