@@ -504,3 +504,20 @@ The user notes that dbus-serialbattery is already installed on the camper Pi and
 The design requires a user-operated control to release the Pi's JK BMS BLE connections temporarily, allowing a phone to connect to a BMS and change settings. The release state must stop both active acquisition and automatic reconnection attempts for the BMS devices, without disabling the entire Bluetooth adapter or disrupting unrelated BLE devices. A second control action must resume acquisition and reconnect to both devices, with per-device status feedback. A simple disconnect that is immediately followed by automatic reconnection is not sufficient. The implementation mechanism remains to be researched and tested.
 
 This is a proposed test direction and design requirement only; it is not validated implementation or a confirmed replacement for the custom monitor.
+
+
+## Venus OS log retrieval — VantourerDisplayBridge (2026-12-01)
+
+On Venus OS 3.85 / BusyBox shell, `journalctl` and the generic `log` command are unavailable in the observed reference environment. Do not instruct the user to use either command for this service. The bridge's multilog directory is `/data/log/VantourerDisplayBridge`; inspect its contents with:
+
+```sh
+ls -l /data/log/VantourerDisplayBridge
+```
+
+The active log file is `current`. Read the latest lines with:
+
+```sh
+tail -n 100 /data/log/VantourerDisplayBridge/current
+```
+
+For this Pi/service, start directly with the above log path and `tail`; do not waste troubleshooting steps rediscovering the log location. This was confirmed by user-provided terminal output on 2026-12-01. Read-only inspection only; no Pi changes were performed by the assistant.
